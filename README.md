@@ -24,6 +24,9 @@ v311/
   explore.py      "Explore the data" tab: linked charts and the records table
 ```
 
+`notebooks/IE6600_Final_Project_Vancouver_311_API.ipynb` pulled the data from the City's API, cleaned it
+and uploaded it to S3. It ran once; the app does not use it at runtime.
+
 ## Run locally
 
 ```bash

@@ -90,7 +90,8 @@ def story_stats(df: pd.DataFrame) -> StoryStats:
     meds = meds.sort_values(["median", "p75"], ascending=False, kind="stable")
     # Short labels: drop the "ENG - " style prefix and show how many requests each box is built from.
     meds["label"] = [f"{d.split(' - ', 1)[-1]} (n={n:,})" for d, n in zip(meds["department"], meds["requests"])]
-    speed = speed.merge(meds[["department", "label"]], on="department")
+    # Keep only what the box plot draws: the chart sends every row to the browser.
+    speed = speed.merge(meds[["department", "label"]], on="department")[["department", "label", "days_to_close"]]
     slowest = meds.iloc[0]
 
     # The axis runs to the end of the longest whisker (furthest request within Q3 + 1.5 x IQR),
@@ -185,7 +186,7 @@ def _chapter_how_quickly(s: StoryStats):
         f"{s.slowest_n:,} resolved requests, and a quarter of its requests take more than {days(s.slowest_p75)}."
     )
     show(charts.days_to_close_boxplot(
-        s.speed, s.order, s.city_med, s.x_max,
+        s.speed[["label", "days_to_close"]], s.order, s.city_med, s.x_max,
         title=f"Days to resolve a request, {N_DEPTS} busiest departments",
         subtitle=f"'{SERVICE}' requests only; these departments handle {pct(s.dept_cover)} of them",
     ))

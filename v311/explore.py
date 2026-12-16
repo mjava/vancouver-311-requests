@@ -91,8 +91,13 @@ def _close_time(closed: pd.DataFrame):
 
 
 def _records(selected: pd.DataFrame):
-    """Details on demand: the rows behind the charts, with a CSV download."""
-    with st.expander(f"Details: the {len(selected):,} records in this selection"):
+    """Details on demand: the rows behind the charts, with a CSV download.
+    The table (up to ~8 MB) is only built and sent to the browser while the expander is open,
+    and the CSV is only written when the download button is clicked."""
+    details = st.expander(f"Details: the {len(selected):,} records in this selection", key="details", on_change="rerun")
+    if not details.open:
+        return
+    with details:
         records = selected[["opened", "request_type", "department", "local_area", "channel", "status", "closure_reason", "days_to_close"]]
         st.dataframe(
             records.sort_values("opened", ascending=False),
@@ -111,6 +116,6 @@ def _records(selected: pd.DataFrame):
             },
         )
         st.download_button(
-            "Download these records (CSV)", records.to_csv(index=False).encode("utf-8"),
+            "Download these records (CSV)", lambda: records.to_csv(index=False).encode("utf-8"),
             file_name="vancouver_311_selection.csv", mime="text/csv",
         )

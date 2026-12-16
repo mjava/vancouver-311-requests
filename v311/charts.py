@@ -90,7 +90,7 @@ def top_request_types(top10: pd.DataFrame, title: str, subtitle: str):
         base.mark_bar(cornerRadiusEnd=3, height=20).encode(
             color=alt.Color(
                 "group:N",
-                scale=alt.Scale(domain=["Sanitation Services", "Other departments"], range=[BLUE, GRAY]),
+                scale=alt.Scale(domain=["Sanitation Services", "Other departments"], range=[BLUE, LIGHT_BLUE]),
                 legend=alt.Legend(title=None, orient="top", direction="horizontal"),
             ),
             tooltip=[
@@ -132,7 +132,7 @@ def closure_bars(closed: pd.DataFrame, title: str, subtitle: str, pick=None):
 def same_day_pie(pie: pd.DataFrame, other: str, title: str, subtitle: str):
     """Chapter 2: same-day closures, Service provided vs `other`.
     pie needs outcome, requests, share, pct (label), name (short label), order."""
-    colours = alt.Scale(domain=[SERVICE, other], range=[BLUE, GRAY])
+    colours = alt.Scale(domain=[SERVICE, other], range=[BLUE, LIGHT_BLUE])
     base = alt.Chart(pie).encode(theta=alt.Theta("requests:Q", stack=True), order=alt.Order("order:Q"))
     label_color = alt.Color("outcome:N", scale=alt.Scale(domain=[SERVICE, other], range=["white", TEXT]), legend=None)
     return alt.layer(

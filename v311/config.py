@@ -16,7 +16,7 @@ TZ = "America/Vancouver"
 # least 4.5:1 against its background, also under simulated colour blindness.
 # ---------------------------------------------------------------------------
 BLUE = "#0072B2"
-LIGHT_BLUE = "#9cc8e6"  # daily count line, behind the blue 7-day average
+LIGHT_BLUE = "#9cc8e6"  # context in the story charts and the daily count line, behind the main blue
 GRAY = "#bdbdbd"
 TEXT = "#191919"
 TEXT_2 = "#5f5f5f"

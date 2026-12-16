@@ -1,7 +1,7 @@
 """Everything that narrows the data: the sidebar widgets and the clickable charts.
 
 There are two kinds of filter:
-* Sidebar: date range, departments, channels. The date slider and the trend brush are two
+* Sidebar: date range, departments, request types, channels. The date slider and the trend brush are two
   views of one filter: dragging across the trend writes the dates into the slider (see
   on_brush), and the brush is drawn from the slider's range, so it can be moved, resized
   or cleared with a click.
@@ -16,7 +16,7 @@ There are two kinds of filter:
   Picking a closure reason leaves out open requests, which have none yet.
 
 Session state used here:
-  f_dates, f_depts, f_channels  sidebar widget values
+  f_dates, f_depts, f_types, f_channels  sidebar widget values
   nonce        bumped by "Clear all filters": new chart keys = every chart selection forgotten
   trend_nonce  bumped when the slider moves: a fresh trend chart, so an old brush can't win
 """
@@ -45,6 +45,7 @@ class Filters:
     full_range: tuple  # first and last day in the data
     dates: tuple
     depts: list
+    request_types: list  # chosen in the sidebar
     channels: list
     types: list = field(default_factory=list)   # clicked in the Explore tab
     areas: list = field(default_factory=list)
@@ -55,10 +56,12 @@ class Filters:
         return self.dates == self.full_range
 
     def by_sidebar(self, df: pd.DataFrame, dates: bool = True) -> pd.DataFrame:
-        """Rows matching the sidebar's departments and channels (and dates, unless dates=False)."""
+        """Rows matching the sidebar's departments, request types and channels (and dates, unless dates=False)."""
         mask = pd.Series(True, index=df.index)
         if self.depts:
             mask &= df["department"].isin(self.depts)
+        if self.request_types:
+            mask &= df["request_type"].isin(self.request_types)
         if self.channels:
             mask &= df["channel_group"].isin(self.channels)
         if dates:
@@ -91,8 +94,9 @@ class Filters:
             parts.append("handled by **" + ", ".join(self.depts) + "**")
         if self.channels:
             parts.append("via **" + ", ".join(MODES[m] for m in self.channels) + "**")
-        if self.types:
-            parts.append("**" + ", ".join(self.types) + "**")
+        # A type clicked in the chart is always one of the sidebar's types, so show the narrower list.
+        if types := self.types or self.request_types:
+            parts.append("**" + ", ".join(types) + "**")
         if self.areas:
             parts.append("in **" + ", ".join(self.areas) + "**")
         if self.groups:
@@ -150,6 +154,7 @@ def clear_all(full_range: tuple):
     """Reset every filter: sidebar widgets and chart selections."""
     st.session_state.f_dates = full_range
     st.session_state.f_depts = []
+    st.session_state.f_types = []
     st.session_state.f_channels = []
     st.session_state.nonce += 1
     st.session_state.trend_nonce += 1
@@ -161,7 +166,7 @@ def clear_all(full_range: tuple):
 def sidebar(df: pd.DataFrame) -> tuple[Filters, ChartKeys]:
     """Draw the sidebar filters and return their values (chart picks come later, see read_chart_picks)."""
     full_range = date_bounds(df)
-    for k, v in {"f_dates": full_range, "f_depts": [], "f_channels": [], "nonce": 0, "trend_nonce": 0}.items():
+    for k, v in {"f_dates": full_range, "f_depts": [], "f_types": [], "f_channels": [], "nonce": 0, "trend_nonce": 0}.items():
         st.session_state.setdefault(k, v)
 
     st.sidebar.header("Filter the requests")
@@ -173,6 +178,10 @@ def sidebar(df: pd.DataFrame) -> tuple[Filters, ChartKeys]:
         "Department", df["department"].value_counts().index.tolist(), placeholder="All departments",
         key="f_depts",
     )
+    request_types = st.sidebar.multiselect(
+        "Request type", df["request_type"].value_counts().index.tolist(), placeholder="All request types",
+        key="f_types",
+    )
     channels = st.sidebar.multiselect(
         "Channel", list(MODES), format_func=MODES.get, placeholder="All channels",
         key="f_channels",
@@ -182,4 +191,4 @@ def sidebar(df: pd.DataFrame) -> tuple[Filters, ChartKeys]:
         "Source: City of Vancouver Open Data Portal, dataset *311 service requests*, pulled through the "
         "Opendatasoft API and stored in Amazon S3."
     )
-    return Filters(full_range, dates, depts, channels), chart_keys()
+    return Filters(full_range, dates, depts, request_types, channels), chart_keys()
